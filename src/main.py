@@ -1,7 +1,7 @@
 import sys
 
 from PyQt6.QtWidgets import QApplication
-from src.gui.main_window import MainWindow
+from src.gui.MainWindow import MainWindow
 
 app = QApplication(sys.argv)
 
