@@ -1,11 +1,5 @@
 # Drone-Detection
 
+dataset from:
 
-dataset from: 
-
-@article{Geiger2013IJRR,
-  author = {Andreas Geiger and Philip Lenz and Christoph Stiller and Raquel Urtasun},
-  title = {Vision meets Robotics: The KITTI Dataset},
-  journal = {International Journal of Robotics Research (IJRR)},
-  year = {2013}
-}
+https://drive.google.com/drive/folders/1H-oO7bgRuVFYDcMGvxstT1nmy0WF_Y_6
