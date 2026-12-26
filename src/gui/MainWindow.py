@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from .BottomButtons import BottomButtons
 from .ImagePanel import ImagePanel
 
 class MainWindow(QMainWindow):
@@ -20,12 +21,15 @@ class MainWindow(QMainWindow):
         images_label = QHBoxLayout()
         self.rgb_panel = ImagePanel("RGB")
         self.ir_panel = ImagePanel("IR")
+
+        self.buttons = BottomButtons()
         images_label.addWidget(self.rgb_panel)
         images_label.addWidget(self.ir_panel)
 
         layout = QVBoxLayout()
         layout.addWidget(self.label)
         layout.addLayout(images_label)
+        layout.addWidget(self.buttons)
 
         central_widget = QWidget()
         central_widget.setLayout(layout)
