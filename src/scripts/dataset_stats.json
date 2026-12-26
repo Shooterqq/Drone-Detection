@@ -1,0 +1,20 @@
+{
+    "number_of_images": 4200,
+    "total_objects": 34407,
+    "objects_per_class": {
+        "People": 11477,
+        "Car": 18296,
+        "Lamp": 2405,
+        "Bus": 700,
+        "Motorcycle": 521,
+        "Truck": 1008
+    },
+    "images_per_class": {
+        "People": 2921,
+        "Car": 2984,
+        "Lamp": 810,
+        "Bus": 589,
+        "Motorcycle": 422,
+        "Truck": 632
+    }
+}

@@ -1,10 +1,14 @@
 from PyQt6.QtWidgets import (
+    QWidget,
     QPushButton,
     QHBoxLayout,
-    QWidget,
 )
+from PyQt6.QtCore import pyqtSignal
 
 class BottomButtons(QWidget):
+    previous_clicked = pyqtSignal()
+    next_clicked = pyqtSignal()
+
     def __init__(self):
         super().__init__()
 
@@ -16,3 +20,6 @@ class BottomButtons(QWidget):
         layout.addWidget(self.next_btn)
 
         self.setLayout(layout)
+
+        self.previous_btn.clicked.connect(self.previous_clicked.emit)
+        self.next_btn.clicked.connect(self.next_clicked.emit)

@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from src.dataset_src.M3FDDataset import M3FDDataset
 from .BottomButtons import BottomButtons
 from .ImagePanel import ImagePanel
 
@@ -26,6 +27,9 @@ class MainWindow(QMainWindow):
         images_label.addWidget(self.rgb_panel)
         images_label.addWidget(self.ir_panel)
 
+        self.buttons.previous_clicked.connect(self.previous_image)
+        self.buttons.next_clicked.connect(self.next_image)
+
         layout = QVBoxLayout()
         layout.addWidget(self.label)
         layout.addLayout(images_label)
@@ -35,3 +39,19 @@ class MainWindow(QMainWindow):
         central_widget.setLayout(layout)
 
         self.setCentralWidget(central_widget)
+
+        self.dataset = M3FDDataset()
+
+    def previous_image(self):
+        print("Previous clicked")
+
+        dataset = M3FDDataset()
+        sample = dataset[0]
+
+        print("RGB:", sample["rgb"].shape)
+        print("IR:", sample["ir"].shape)
+        print("Objects:", sample["objects"])
+
+    def next_image(self):
+        print("Next clicked")
+        next_btn = self.buttons.next_clicked.emit()
