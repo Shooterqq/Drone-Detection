@@ -3,6 +3,7 @@ from PyQt6.QtWidgets import (
     QPushButton,
     QHBoxLayout,
 )
+
 from PyQt6.QtCore import pyqtSignal
 
 class BottomButtons(QWidget):
