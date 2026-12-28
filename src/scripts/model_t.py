@@ -1,8 +1,10 @@
 
-import torch
-import cv2
-
+import re
 from pathlib import Path
+
+import cv2
+import torch
+
 from src.dataset_src.M3FDDataset import M3FDDataset
 from src.models.DetectionModel import DetectionModel
 from src.models.PredictionDecoder import PredictionDecoder
@@ -18,57 +20,163 @@ CLASSES = {
 }
 
 
-def test_model():
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+def find_latest_checkpoint(checkpoint_dir):
+
+    if not checkpoint_dir.exists():
+        raise FileNotFoundError(
+            f"Nie znaleziono katalogu: {checkpoint_dir}"
+        )
+
+    checkpoints = list(
+        checkpoint_dir.glob("model_epoch_5.pth")
+    )
+
+    if not checkpoints:
+        raise FileNotFoundError(
+            f"Nie znaleziono checkpointów w: {checkpoint_dir}"
+        )
+
+    def get_epoch(path):
+        match = re.search(
+            r"model_epoch_(\d+)\.pth",
+            path.name
+        )
+        return int(match.group(1)) if match else -1
+
+    return max(checkpoints, key=get_epoch)
+
+
+def run_inference():
+
+    # Urządzenie
+    device = torch.device(
+        "cuda" if torch.cuda.is_available() else "cpu"
+    )
+
     print("Device:", device)
 
-    # Ścieżka do projektu i checkpointu
+    # Katalog główny projektu
     project_root = Path(__file__).resolve().parents[2]
-    checkpoint_path = project_root / "checkpoints" / "model_epoch_10.pth"
 
-    # Wczytanie zbioru testowego
+    # Katalog nowych checkpointów
+    checkpoint_dir = project_root / "checkpoints"
+
+    checkpoint_path = find_latest_checkpoint(
+        checkpoint_dir
+    )
+
+    print("Checkpoint:", checkpoint_path)
+
+    # Dataset testowy
     dataset = M3FDDataset(split="test")
 
-    # Utworzenie architektury modelu
+    print("Liczba obrazów:", len(dataset))
+
+    # Wybór obrazu
+    image_index = 12
+
+    if image_index < 0 or image_index >= len(dataset):
+        raise IndexError(
+            f"Nieprawidłowy indeks obrazu: {image_index}"
+        )
+
+    # Pobranie próbki
+    sample = dataset[image_index]
+
+    # Nazwa obrazu zgodnie z Twoim M3FDDataset
+    image_id = dataset.image_ids[image_index]
+
+    print("Testowany obraz:", image_id)
+
+    # Model
     model = DetectionModel().to(device)
 
-    # Wczytanie wytrenowanych wag
-    model.load_state_dict(
-        torch.load(checkpoint_path, map_location=device)
+    # Wczytanie checkpointu
+    checkpoint = torch.load(
+        checkpoint_path,
+        map_location=device,
+        weights_only=True
     )
+
+    try:
+        model.load_state_dict(checkpoint)
+    except RuntimeError as error:
+        raise RuntimeError(
+            "Checkpoint nie pasuje do aktualnej architektury.\n"
+            "Wytrenuj ponownie model po zmianach w FeatureExtractor "
+            "i Fusion. Nie używaj starych wag."
+        ) from error
 
     model.eval()
 
+    print("Model załadowany poprawnie.")
+
+    # Dekoder
     decoder = PredictionDecoder()
 
-    # Testujemy jeden obraz
-    sample = dataset[12]
-
+    # Przygotowanie RGB i IR
     rgb = sample["rgb"].unsqueeze(0).to(device)
     ir = sample["ir"].unsqueeze(0).to(device)
 
+    # Predykcja
     with torch.no_grad():
+
         predictions = model(rgb, ir)
 
-    detections = decoder.decode(predictions)[0]
+        detections = decoder.decode(predictions)[0]
 
-    # Przygotowanie obrazu RGB do wyświetlenia
-    image = sample["rgb"].permute(1, 2, 0).cpu().numpy()
-    image = (image * 255).clip(0, 255).astype("uint8")
-    image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
+    # Przygotowanie obrazu RGB
+    image = (
+        sample["rgb"]
+        .permute(1, 2, 0)
+        .cpu()
+        .numpy()
+    )
 
-    # Rysowanie wykrytych obiektów
+    image = (
+        image * 255
+    ).clip(0, 255).astype("uint8")
+
+    image = cv2.cvtColor(
+        image,
+        cv2.COLOR_RGB2BGR
+    )
+
+    height, width = image.shape[:2]
+
+    # Wyniki detekcji
     boxes = detections["boxes"].cpu().numpy()
     labels = detections["labels"].cpu().numpy()
     scores = detections["scores"].cpu().numpy()
 
     print("Liczba wykrytych obiektów:", len(boxes))
 
-    for box, label, score in zip(boxes, labels, scores):
+    # Rysowanie ramek
+    for box, label, score in zip(
+        boxes,
+        labels,
+        scores
+    ):
+
         xmin, ymin, xmax, ymax = map(int, box)
 
-        class_name = CLASSES[int(label)]
+        # Ograniczenie ramek do wymiarów obrazu
+        xmin = max(0, min(xmin, width - 1))
+        ymin = max(0, min(ymin, height - 1))
+        xmax = max(0, min(xmax, width - 1))
+        ymax = max(0, min(ymax, height - 1))
+
+        if xmax <= xmin or ymax <= ymin:
+            continue
+
+        class_name = CLASSES.get(
+            int(label),
+            "Unknown"
+        )
+
         confidence = float(score)
+
+        text = f"{class_name}: {confidence:.2f}"
 
         cv2.rectangle(
             image,
@@ -77,8 +185,6 @@ def test_model():
             (0, 255, 0),
             2
         )
-
-        text = f"{class_name}: {confidence:.2f}"
 
         cv2.putText(
             image,
@@ -90,10 +196,15 @@ def test_model():
             2
         )
 
-    cv2.imshow("Drone Detection", image)
+    # Wyświetlenie obrazu
+    cv2.imshow(
+        f"Drone Detection - {image_id}",
+        image
+    )
+
     cv2.waitKey(0)
     cv2.destroyAllWindows()
 
 
 if __name__ == "__main__":
-    test_model()
+    run_inference()
